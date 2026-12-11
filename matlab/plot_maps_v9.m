@@ -20,7 +20,7 @@ giphtpath
 %% add shared software
 giphtpath
 switch computer('arch')
-    case 'maci64'
+    case {'maci64','maca64'}
         gdir='/Users/feigl/Desktop'
         %gdir='/Volumes/T7'
         %gdir='/Users/feigl/Library/CloudStorage/GoogleDrive-feigl@wisc.edu/Shared drives'
@@ -47,7 +47,7 @@ minSigRatio = 2;
 format compact
 
 % Items for this script
-scriptName='plot_maps_v8'
+scriptName='plot_maps_v9'
 doHistogramStretch = false
 doTimeSeries=true;
 doMaps=true;
@@ -56,22 +56,25 @@ saveCSVs=false;
 % saveFigs=true;
 % saveCSVs=true;
 doRsync=true;
+%doRsync=false;
 %sites={'MCGIN','DCAMP','SANEM','TUNGS','DIXIE'}
 %sites={'MCGIN'}
 %sites={'DCAMP'}
-%sites={'SANEM'}
+sites={'SANEM'}
 %sites={'TUNGS'}
 %sites={'DIXIE'}
 %sites={'BRADY'}
 %sites={'EMESA'}
 %sites={'BLUEM'}
-sites={'LGTDK'}
+%sites={'LGTDK'}
 
 
 %% set up file names
 % 'smb://research.drive.wisc.edu/feigl/insar/FORGE/SDK'
 DataDirLocal  = '/Volumes/feigl/insar'
-DataDirRemote = 'emidio.ssec.wisc.edu:/data/insar'   ; % on
+%DataDirRemote = 'emidio.ssec.wisc.edu:/data/insar'   ; % on
+DataDirRemote = 'emidio:/data/insar'   ; % on
+
 
 
 % defaults to be overwritten
@@ -82,8 +85,6 @@ refRadius=500; % dimension of reference area
 
 %% set up HDF5 - not needed with Matlab release 2024B
 % download pre-made binaries from https://www.hdfgroup.org/download-hdf5/
-% setenv('HDF5_PLUGIN_PATH','/Applications/HDF_Group/HDF5/1.14.6/lib/plugin');
-% getenv('HDF5_PLUGIN_PATH')
 
 % 2025/05/20 after downloading pre-made binary from
 % sudo mkdir /usr/local/hdf5
@@ -91,6 +92,20 @@ refRadius=500; % dimension of reference area
 % ls /Applications/HDF_Group/HDF5/1.14.6/
 % sudo ln -s /Applications/HDF_Group/HDF5/1.14.6/* .
 
+% 2026/03/27 -- new macbook pro with Apple Silicon chip
+% '/Applications/HDF_Group/HDF5/2.1.0/lib/plugin');
+
+% sudo mkdir /usr/local/hdf5
+% cd /usr/local/hdf5/
+% ls -l /Applications/HDF_Group/HDF5/2.1.0
+%sudo ln -s /Applications/HDF_Group/HDF5/2.1.0/* .
+
+%setenv('HDF5_PLUGIN_PATH','/Applications/HDF_Group/HDF5/2.1.0/lib/plugin');
+setenv('HDF5_PLUGIN_PATH','/usr/local/hdf5/')
+getenv('HDF5_PLUGIN_PATH')
+
+
+%% loop over sites
 for isite = 1:numel(sites)
     site=sites{isite};
     %% Read corners
@@ -169,7 +184,7 @@ for isite = 1:numel(sites)
             % Twells=readtable('/Users/feigl/siteinfo/sanem/well_specs_wUTMandLatLon.csv');
             % Twells=renamevars(Twells,{'UTM_Easting_m','UTM_Northing_m'},{'Easting_m','Northing_m'});
 
-            wellfile=strcat('/Users/feigl/Desktop/WHOLESCALE_local/Shutdown2022kgPers/Wells_2022_Summary_comparison.xlsx');
+            wellfile=strcat('/Users/feigl/WHOLESCALE_local/Hydro/1DataPreprocessing/WellLocations/Wells_2022_Summary_comparison.xlsx');          
             Twells=readtable(wellfile);
             Twells=renamevars(Twells,'Well_ID','Well_Name');
             Twells=renamevars(Twells,'Utility','Type');
@@ -186,10 +201,12 @@ for isite = 1:numel(sites)
 
             % short test case
             %sSolns={'56','56era'} 
+            sSolns={'78'} 
 
             % long case with multiple bursts
             %sSolns={'55'}
-            sSolns={'55','54','55hcorr','54hcorr','55era','54era'} 
+            %sSolns={'55','54','55hcorr','54hcorr','55era','54era'} 
+
 
             %area around reference GPS station GARL https://geodesy.unr.edu/NGLStationPages/stations/GARL.sta
             iReferenceStyle=4;
@@ -557,6 +574,8 @@ for isite = 1:numel(sites)
                 dname =strrep(strcat(DataDirLocal,filesep,site,filesep,'SDK/ASCENDING/mintpy66'),'/',filesep)
             case '66era' % LGTDK
                 dname =strrep(strcat(DataDirLocal,filesep,site,filesep,'SDK/ASCENDING/mintpy66era'),'/',filesep)
+            case '78' % SANEM test case with only 22 epochs
+                dname =strrep(strcat(DataDirLocal,filesep,site,filesep,'SDK/DESCENDING/mintpy78'),'/',filesep)
             otherwise
                 error('unknown sSoln = %s',sSoln);
         end
@@ -581,14 +600,20 @@ for isite = 1:numel(sites)
 
 
         %% copy remote files - assumes ssh keys in place
+        % rsync -rav --exclude data emidio.ssec.wisc.edu:/data/insar/BRADY/SDK/DESCENDING/mintpy63 /Volumes/feigl/insar/BRADY/SDK/DESCENDING 
         % velocity.h5
+
+        % rsync --exclude data -rav -e "ssh -A -J ash.ssec.wisc.edu" emidio.ssec.wisc.edu:/data/insar/BRADY/SDK/DESCENDING/mintpy63/ /Volumes/feigl/insar/BRADY/SDK/DESCENDING/
+        % rsync --exclude data -rav -e "ssh -A -J ash.ssec.wisc.edu" emidio.ssec.wisc.edu:/data/insar/BRADY/SDK/DESCENDING/mintpy63/ /Volumes/feigl/insar/BRADY/SDK/DESCENDING/
         mkdir(dname);
         rnameV=strrep(fnameV,DataDirLocal,DataDirRemote)
         if doRsync
-            sysCmd=sprintf('rsync -rav %s %s',rnameV,fnameV)
+            %sysCmd=sprintf('rsync -rav %s %s',rnameV,fnameV)
+            %sysCmd=sprintf("rsync -rav -e 'ssh -A -J ash.ssec.wisc.edu' %s %s",rnameV,fnameV)
+            sysCmd=sprintf('bash go.sh')
             [sysStatus,sysOut] = system(sysCmd)
             if sysStatus ~= 0
-                error('rsync of velocity.h5 failed')
+                error('rsync of %s failed',rnameV)
             end
         end
 
@@ -674,7 +699,7 @@ for isite = 1:numel(sites)
         % timeseriesResidual_ramp.h5 is the residual phase time series after deramping
 
         
-        
+        cd(dname)
         [IV,AV,DV] = read_mintpy_h5(fnameV);
 
 
@@ -751,7 +776,11 @@ for isite = 1:numel(sites)
         %% back project to verify
 
         %% Read GEOMETRY file
-        [IG,AG,DG] = read_mintpy_h5(fnameG);
+        if exist(fnameG,'file') == 2
+            [IG,AG,DG] = read_mintpy_h5(fnameG);
+        else
+            error(sprintf('Cannot find file named %s\n',fnameG));
+        end
 
         %% Read time series file
         % Read Inforrmation, Attributes and Data from HDF5 file for time series
@@ -1027,14 +1056,14 @@ for isite = 1:numel(sites)
 
 
             % collect some adjacent pixels
-            pixelMargin=50;
-            iTrk = [iTrk-pixelMargin:iTrk+pixelMargin];
-            jTrk = [jTrk-pixelMargin:jTrk+pixelMargin];
+            % pixelMargin=50;
+            % iTrk = [iTrk-pixelMargin:iTrk+pixelMargin];
+            % jTrk = [jTrk-pixelMargin:jTrk+pixelMargin];
 
             % collect velocity for tracked pixel at each point in time
             for it=1:nt
-                %uz1=DT.timeseries(iTrk,jTrk,it) ./ cosd(DG.incidenceAngle(iTrk,jTrk));
-                uz1=median(DT.timeseries(iTrk,jTrk,it) ./ cosd(DG.incidenceAngle(iTrk,jTrk)),'all','omitnan');
+                uz1=DT.timeseries(iTrk,jTrk,it) ./ cosd(DG.incidenceAngle(iTrk,jTrk));
+                %uz1=median(DT.timeseries(iTrk,jTrk,it) ./ cosd(DG.incidenceAngle(iTrk,jTrk)),'all','omitnan');
 
                 % subtract mean of reference pixels
                 uz0a = squeeze(DT.timeseries(:,:,it));

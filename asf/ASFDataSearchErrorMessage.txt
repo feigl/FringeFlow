@@ -1,0 +1,48 @@
+
+
+---------------------------------------------------------------------------
+HTTPError                                 Traceback (most recent call last)
+File ~/miniforge3/envs/fringeflow/lib/python3.14/site-packages/hyp3_sdk/exceptions.py:33, in _raise_for_hyp3_status(response)
+     32 try:
+---> 33     response.raise_for_status()
+     34 except HTTPError:
+
+File ~/miniforge3/envs/fringeflow/lib/python3.14/site-packages/requests/models.py:1167, in Response.raise_for_status(self)
+   1166 if http_error_msg:
+-> 1167     raise HTTPError(http_error_msg, response=self)
+
+HTTPError: 504 Server Error: Gateway Timeout for url: https://hyp3-api.asf.alaska.edu/user
+
+During handling of the above exception, another exception occurred:
+
+ServerError                               Traceback (most recent call last)
+Cell In[22], line 7
+      3 #hyp3 = sdk.HyP3(prompt=True)
+      4 #hyp3 = sdk.HyP3(prompt=False)
+      5 #hyp3 =  sdk.HyP3.get_authenticated_session('feigl@wisc.edu')
+      6 hyp3 = sdk.HyP3()
+----> 7 nCredits0=hyp3.check_credits()
+      8 #print(f'Number of credits before starting jobs is {nCredits0}')
+
+File ~/miniforge3/envs/fringeflow/lib/python3.14/site-packages/hyp3_sdk/hyp3.py:687, in HyP3.check_credits(self)
+    683 def check_credits(self) -> float | int | None:
+    684     """Returns:
+    685     Your remaining processing credits, or None if you have no processing limit
+    686     """
+--> 687     info = self.my_info()
+    688     return info['remaining_credits']
+
+File ~/miniforge3/envs/fringeflow/lib/python3.14/site-packages/hyp3_sdk/hyp3.py:680, in HyP3.my_info(self)
+    676 """Returns:
+    677 Your user information
+    678 """
+    679 response = self.session.get(self._get_endpoint_url('/user'))
+--> 680 _raise_for_hyp3_status(response)
+    681 return response.json()
+
+File ~/miniforge3/envs/fringeflow/lib/python3.14/site-packages/hyp3_sdk/exceptions.py:40, in _raise_for_hyp3_status(response)
+     37 if response.status_code == 503:
+     38     raise ServiceUnavailableError(f'{response} {response.json()["detail"]}')
+---> 40 raise ServerError
+
+ServerError: 

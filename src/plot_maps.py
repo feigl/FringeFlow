@@ -112,6 +112,10 @@ def get_site_config(site: str, soln: str) -> dict:
         config["solns"] = ["33era"]
         config["wellToWatch"] = "65-11"
 
+    elif site == "MAULE":
+            config["solns"] = ["91_2PAIRS"]
+            config["wellToWatch"] = ""
+
     elif site == "DIXVA":
         config["wellfile"] = "/home/feigl/siteinfo/dixva/dixieValleyWellsCorrected.csv"
         if os.path.exists(config["wellfile"]):
@@ -477,10 +481,13 @@ def main():
     parser.add_argument("--site", required=True, help="Site identifier, e.g. OMIAZ, CARAP")
     parser.add_argument("--soln", required=True, help="MintPy solution ID, e.g. 106 or mintpy106")
     parser.add_argument("--aord", default=None, help="Orbit direction override (ASCENDING or DESCENDING)")
+    parser.add_argument("--data", default=None, help="Data directory.")
     args = parser.parse_args()
 
     site = args.site.upper().strip()
     soln = args.soln.strip()
+    DataDirLocal = args.data
+    
     if soln.lower().startswith("mintpy"):
         soln = soln[6:]
 

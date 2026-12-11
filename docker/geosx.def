@@ -1,0 +1,23 @@
+Bootstrap: docker
+From: ubuntu:22.04
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update && apt-get install -y \
+        build-essential cmake git python3 \
+        libopenmpi-dev openmpi-bin \
+        libhdf5-openmpi-dev libblas-dev liblapack-dev \
+        wget curl ca-certificates
+    
+    cd /opt
+    git clone --recursive https://github.com/GEOSX/GEOSX.git
+    cd GEOSX
+    mkdir build && cd build
+    cmake .. -DENABLE_OPENMPI=ON -DENABLE_HDF5=ON -DCMAKE_BUILD_TYPE=Release
+    make -j8
+
+%environment
+    export PATH="/opt/GEOSX/build/bin:${PATH}"
+
+%runscript
+    exec geosx "$@"

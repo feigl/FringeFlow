@@ -1,0 +1,92 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{utf8}
+\usepackage{amsmath,amssymb,amsfonts,bm}
+\usepackage{geometry}
+\geometry{margin=1in}
+
+\title{\textbf{Mathematical Formulation of Data Leverage Selection in InSAR Graph Networks}}
+\author{\textbf{InSAR Graph Inversion Pipeline}}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+In Interferometric Synthetic Aperture Radar (InSAR) time-series analysis, interferometric pairs are represented as a directed graph where vertices represent SAR acquisition dates (epochs) and edges represent interferograms (pairs). The topology of this graph is encoded by an edge-vertex incidence matrix $\mathbf{H}$.
+
+To retain network stability while reducing phase noise, we rank and select edges using their diagonal leverage scores derived from the \textbf{Data Resolution Matrix} $\mathbf{N}$.
+
+\section{Incidence Matrix Definition}
+Let $N$ be the number of interferometric pairs (edges) and $M$ be the number of SAR acquisition epochs (vertices). The directed edge-vertex incidence matrix $\mathbf{H} \in \mathbb{R}^{N \times M}$ is defined as:
+\begin{equation}
+\mathbf{H}_{i, j} = 
+\begin{cases} 
+-1, & \text{if epoch } j \text{ is the reference (source) date for pair } i \\
++1, & \text{if epoch } j \text{ is the secondary (target) date for pair } i \\
+0, & \text{otherwise}
+\end{cases}
+\end{equation}
+
+Each row of $\mathbf{H}$ contains exactly two non-zero entries ($-1$ and $+1$), satisfying the invariant:
+\begin{equation}
+\sum_{j=1}^{M} \mathbf{H}_{i, j} = 0 \quad \forall i \in \{1, \dots, N\}
+\end{equation}
+
+\section{Linear Forward Model and Weighting}
+The forward problem relating epoch phase estimates $\bm{\phi} \in \mathbb{R}^{M}$ to pair unwrapped phase observations $\bm{\delta\phi} \in \mathbb{R}^{N}$ is:
+\begin{equation}
+\bm{\delta\phi} = \mathbf{H} \bm{\phi} + \bm{\epsilon}
+\end{equation}
+where $\bm{\epsilon}$ represents phase noise. 
+
+Let $\mathbf{W} \in \mathbb{R}^{N \times N}$ be a diagonal weighting matrix, where $W_{i,i} > 0$ represents the weight or measurement precision of pair $i$ (e.g., inverse perpendicular baseline $1 / |\Delta B_{\perp, i}|$ or temporal coherence):
+\begin{equation}
+\mathbf{W} = \text{diag}(w_1, w_2, \dots, w_N)
+\end{equation}
+
+\section{Data Resolution Matrix}
+The weighted least-squares estimator for the epoch phase parameters $\hat{\bm{\phi}}$ is:
+\begin{equation}
+\hat{\bm{\phi}} = (\mathbf{H}^T \mathbf{W} \mathbf{H})^\dagger \mathbf{H}^T \mathbf{W} \bm{\delta\phi}
+\end{equation}
+where $\cdot^\dagger$ denotes the Moore-Penrose pseudoinverse. Substituting this estimate back into the forward model yields the predicted observations $\hat{\bm{\delta\phi}}$:
+\begin{equation}
+\hat{\bm{\delta\phi}} = \mathbf{H} \hat{\bm{\phi}} = \mathbf{H} (\mathbf{H}^T \mathbf{W} \mathbf{H})^\dagger \mathbf{H}^T \mathbf{W} \bm{\delta\phi} = \mathbf{N} \bm{\delta\phi}
+\end{equation}
+
+The matrix $\mathbf{N} \in \mathbb{R}^{N \times N}$ is the \textbf{Data Resolution Matrix}:
+\begin{equation}
+\mathbf{N} = \mathbf{H} (\mathbf{H}^T \mathbf{W} \mathbf{H})^\dagger \mathbf{H}^T \mathbf{W}
+\end{equation}
+
+\section{Data Leverage Scores}
+The leverage score $h_i$ of interferometric pair $i$ is defined as the $i$-th diagonal element of the data resolution matrix:
+\begin{equation}
+h_i = \mathbf{N}_{i, i} = \mathbf{e}_i^T \mathbf{N} \mathbf{e}_i
+\end{equation}
+where $\mathbf{e}_i$ is the $i$-th standard basis vector. The leverage value bounded as $0 \le h_i \le 1$ quantifies the degree to which observation $i$ influences its own predicted value. High leverage ($h_i \approx 1$) indicates an edge critical to controlling parameters, whereas low leverage ($h_i \approx 0$) indicates high redundancy.
+
+\section{Efficient Vectorized Computation}
+Constructing $\mathbf{N}$ directly requires $O(N^2)$ memory, which is computationally expensive for large networks ($N \gg M$). Instead, we construct the weighted normal matrix $\mathbf{A} \in \mathbb{R}^{M \times M}$:
+\begin{equation}
+\mathbf{A} = \mathbf{H}^T \mathbf{W} \mathbf{H}
+\end{equation}
+
+Because $\mathbf{H}$ has a 1D nullspace (corresponding to the arbitrary reference phase zero-level), $\mathbf{A}$ is positive semi-definite with rank $M-1$. Regularization $\lambda \mathbf{I}_M$ is added to ensure numerical stability:
+\begin{equation}
+\mathbf{A}_{\text{reg}} = \mathbf{A} + \lambda \mathbf{I}_M
+\end{equation}
+
+We compute $\mathbf{V} \in \mathbb{R}^{M \times N}$ by solving the linear system:
+\begin{equation}
+\mathbf{A}_{\text{reg}} \mathbf{V} = \mathbf{H}^T \implies \mathbf{V} = (\mathbf{H}^T \mathbf{W} \mathbf{H} + \lambda \mathbf{I}_M)^{-1} \mathbf{H}^T
+\end{equation}
+
+The diagonal leverage scores are then evaluated vectorially without forming $\mathbf{N}$:
+\begin{equation}
+h_i = w_i \sum_{j=1}^{M} \mathbf{H}_{i, j} \mathbf{V}_{j, i} = w_i \left( \mathbf{H}_{i, :} \cdot \mathbf{V}_{:, i} \right)
+\end{equation}
+reducing memory complexity to $O(N \cdot M)$ and execution time to fractions of a second.
+
+\end{document}

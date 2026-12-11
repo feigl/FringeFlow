@@ -1,1 +1,3 @@
 obsolete/
+__pycache__/
+*.py[cod]

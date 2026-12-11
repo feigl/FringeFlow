@@ -1,0 +1,17 @@
+name: fringeflow
+channels:
+  - conda-forge
+dependencies:
+  - asf_search
+  - hyp3_sdk
+  - ipykernel
+  - ipympl
+  - ipython
+  - jupytext
+  - mintpy
+  - pandas
+  - rasterio
+  - pip:
+    - mintpy==1.6.4.post3
+
+prefix: "/home/feigl/miniforge3/envs/fringeflow"

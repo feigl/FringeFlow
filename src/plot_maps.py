@@ -9,6 +9,8 @@ import os
 import subprocess
 import warnings
 
+from pandas._config import config
+
 import h5py
 import matplotlib.pyplot as plt
 import numpy as np
@@ -187,10 +189,18 @@ def get_site_config(site: str, soln: str) -> dict:
         config["Nref"] = 6543971
 
     elif site == "LGTDK":
-        config["solns"] = ["94"]
-        config["aord"] = "DESCENDING"
-        config["iReferenceStyle"] = 1
+        if soln == "94":
+           config["solns"] = ["94"]; config["aord"] = "DESCENDING"
+        elif soln == "66":
+           config["solns"] = ["66"]; config["aord"] = "ASCENDING"
+        else:
+           raise ValueError(f"Unknown solution {soln} for site {site}")
+        config["iReferenceStyle"] = 4
         config["refRadius"] = 500.0
+        config["Eref"] =  711411 # UTM Easting  in meters in zone 12S
+        config["Nref"] = 3558404 # UTM Northing in meters in zone 12S
+        config["Etrk"] =  703925 # UTM Easting  in meters in zone 12S
+        config["Ntrk"] = 3558388 # UTM Northing in meters in zone 12S
 
     elif site == "QUESTA":
         config["solns"] = ["104"]
@@ -199,12 +209,18 @@ def get_site_config(site: str, soln: str) -> dict:
         config["refRadius"] = 500.0
 
     elif site == "OMIAZ":
-        config["solns"] = ["103"]; config["aord"] = "ASCENDING"
-        #config["solns"] = ["106"]; config["aord"] = "DESCENDING"
+        if soln == "103":
+            config["solns"] = ["103"]; config["aord"] = "ASCENDING"
+        elif soln == "106":
+            config["solns"] = ["106"]; config["aord"] = "DESCENDING"
+        else:
+            raise ValueError(f"Unknown solution {soln} for site {site}")
         config["iReferenceStyle"] = 4
         config["refRadius"] = 500.0
         config["Eref"] =  511435 # UTM Easting in meters in zone 12S
         config["Nref"] = 3691430 # UTM Northing in meters in zone 12S
+        config["Etrk"] =  507776 # North-facing side of open pit UTM Easting in meters in zone 12S
+        config["Ntrk"] = 3694684 # North-facing side of open pit UTM Northing in meters in zone 12S
 
     return config
 
@@ -481,7 +497,7 @@ def main():
     parser.add_argument("--site", required=True, help="Site identifier, e.g. OMIAZ, CARAP")
     parser.add_argument("--soln", required=True, help="MintPy solution ID, e.g. 106 or mintpy106")
     parser.add_argument("--aord", default=None, help="Orbit direction override (ASCENDING or DESCENDING)")
-    parser.add_argument("--data", default=None, help="Data directory.")
+    parser.add_argument("--data", default="/data/insar", help="Data directory.")
     args = parser.parse_args()
 
     site = args.site.upper().strip()
@@ -506,6 +522,7 @@ def main():
 
     dname = os.path.join(DataDirLocal, site, "SDK", f"{aord}", f"mintpy{soln}")
     os.makedirs(dname, exist_ok=True)
+    print(f"Working directory: {dname}")
 
     fnameV = os.path.join(dname, "velocity.h5")
     fnameT = os.path.join(dname, "timeseries.h5")
